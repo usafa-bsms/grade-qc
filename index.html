@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gWC3b5065K38E8K9A32WH5lS2y1hG+7zGcMXiwaDWsA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y6Guyp6apmR+DXHAzj3O6mfHs2HITiq1DqsJQQ7F8BA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Grade QC</title>
 <style>
 :root{color-scheme:light;--ink:#142538;--muted:#4c6076;--line:#d9e2ea;--wash:#eef3f7;--paper:#fff;--blue:#234bc4;--blue-dark:#193aa3;--soft-blue:#eaf0ff;--red:#952d30;--amber:#7b4a00;--green:#176348;--radius:15px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -91,9 +91,9 @@ td select{margin-top:5px;min-width:170px}
   <div class="grid" id="sources"></div>
   <section class="card rules" aria-labelledby="rules-title">
     <div class="section-head"><h2 id="rules-title">Letter grade cutoffs</h2></div>
-    <p class="hint" id="cut-hint">Enter one letter and its inclusive minimum percentage per line, such as A 93. You can also paste two Excel columns in either order. Required for numeric instructor grades.</p>
+    <p class="hint" id="cut-hint">Paste two Excel columns in either order, or enter one letter and its inclusive minimum per line. When letter grades share a minimum, the higher grade wins. Use F NA to give an F below the lowest numeric cutoff.</p>
     <div class="rules-body">
-      <div><label for="cuts">Letter and minimum %</label><textarea id="cuts" autocomplete="off" rows="4" spellcheck="false" aria-describedby="cut-hint" placeholder="A    93&#10;A-   90&#10;…&#10;F    0"></textarea></div>
+      <div><label for="cuts">Letter and minimum %</label><textarea id="cuts" autocomplete="off" rows="4" spellcheck="false" aria-describedby="cut-hint" placeholder="A    90&#10;B    80&#10;C    70&#10;D    60&#10;F    NA"></textarea></div>
       <div class="rule-settings">
         <label for="scale">Instructor numeric grades without a % sign<select id="scale">
           <option value="percent">Percentage, e.g. 92.5</option>
@@ -192,7 +192,7 @@ function createSource(key, title) {
   head.append(heading, mode);
   const format = selectField("Name format", [
     ["full", "One column · First Last or Last, First"],
-    ["reverse", "One column · Last First (single-word last name)"],
+    ["reverse", "One column · Last First (no comma)"],
     ["split", "Two columns · first and last"]
   ]);
   format.label.className = "format";
@@ -200,7 +200,7 @@ function createSource(key, title) {
   format.label.hidden = bb;
   const hint = element("p", bb ?
     "Use Last Name, First Name and the letter grade you want to verify." :
-    "Use the name column(s) and the corresponding score or letter grade.", "hint");
+    "Use the name column(s) and the corresponding score or letter grade. Middle names and suffixes are optional for matching.", "hint");
   const range = element("div");
   const rangeLabel = element("label", "Paste Excel range");
   const area = element("textarea");
@@ -319,8 +319,8 @@ function createSource(key, title) {
       const [a, b, c] = cells;
       const split = format.select.value === "split";
       const name = split ? [b, a].filter(Boolean).join(" ") : a;
-      const canonical = split ? (a && b ? normalize(name) : "") : normalize(fullName(a, format.select.value));
-      return [{id: i + 1, name, canonical, grade: split ? c : b}];
+      const parts = split ? splitName(b || "", a || "") : fullName(a, format.select.value);
+      return [{id: i + 1, name, ...parts, grade: split ? c : b}];
     });
     if (!records.length) throw new Error("No student rows were found.");
     return records;
@@ -339,24 +339,41 @@ function createSource(key, title) {
   }};
 }
 
-function fullName(name, format) {
-  const comma = name.indexOf(",");
-  if (comma >= 0) {
-    const last = name.slice(0, comma).trim();
-    const first = name.slice(comma + 1).trim();
-    // Multiple commas can represent suffixes or other metadata. Keep them for review.
-    return first && last && !first.includes(",") ? first + " " + last : name;
-  }
-  if (format === "reverse") {
-    const parts = name.trim().split(/\s+/u);
-    return [...parts.slice(1), ...parts.slice(0, 1)].join(" ");
-  }
-  return name;
-}
-
 function normalize(name) {
   return name.normalize("NFC").toLowerCase()
     .replace(/[‘’ʼ]/gu, "'").replace(/[‐‑]/gu, "-").replace(/\s+/gu, " ").trim();
+}
+const suffix = /^(?:jr|sr|ii|iii|iv|v|vi|vii|viii|ix)\.?$/u;
+const nameKey = (first, last) => first + "\t" + last;
+
+function nameWords(text, minimum) {
+  const words = text ? text.split(" ") : [];
+  if (words.length > minimum && suffix.test(words.at(-1))) words.pop();
+  return words;
+}
+function splitName(first, last) {
+  const given = nameWords(normalize(first), 1);
+  const family = nameWords(normalize(last), 1).join(" ");
+  if (!given.length || !family) return {canonical: "", keys: []};
+  return {canonical: given.join(" ") + " " + family, keys: [nameKey(given[0], family)]};
+}
+function fullName(name, format) {
+  const chunks = normalize(name).split(",").map(part => part.trim());
+  // A suffix can appear as its own comma-separated field.
+  if (chunks.length > 1 && suffix.test(chunks.at(-1))) chunks.pop();
+  if (chunks.length === 2) return splitName(chunks[1], chunks[0]);
+  if (chunks.length !== 1) return {canonical: "", keys: []};
+  const words = nameWords(chunks[0], 2);
+  const keys = [];
+  // Use complete first and last names. Blackboard's surname anchors the
+  // split in an unpunctuated name, including surnames with multiple words.
+  for (let i = 1; i < words.length; i++) {
+    keys.push(format === "reverse"
+      ? nameKey(words[i], words.slice(0, i).join(" "))
+      : nameKey(words[0], words.slice(i).join(" ")));
+  }
+  const canonical = format === "reverse" ? [...words.slice(1), words[0]].join(" ") : words.join(" ");
+  return {canonical, keys};
 }
 function fuzzyKey(name) {
   return name.normalize("NFD").replace(/\p{M}/gu, "")
@@ -400,28 +417,40 @@ function parseNumber(text) {
   return {value: decimal(ungrouped), isPercent};
 }
 const cmp = (a, b) => a.num * b.den - b.num * a.den;
+const gradeOrder = "A+ A A- B+ B B- C+ C C- D+ D D- E+ E E- F+ F F-".split(" ");
+function gradePriority(code) {
+  const rank = gradeOrder.indexOf(code);
+  return rank < 0 ? gradeOrder.length : rank;
+}
 function getRules() {
   const cuts = [];
   const usedLetters = new Set();
+  let failBelow = false;
   const lines = $("cuts").value.trim().split(/\r?\n/u);
   for (const [i, row] of lines.entries()) {
     if (!row.trim()) continue;
-    if (i === 0 && /\b(?:letter|grade)\b/iu.test(row) &&
+    if (!usedLetters.size && /\b(?:letter|grade)\b/iu.test(row) &&
       /\b(?:min(?:imum)?|cutoff|percent(?:age)?)\b|%/iu.test(row)) continue;
-    const cells = row.trim().replace(/(\d) +%/gu, "$1%").split(/\s*[,=:]\s*|\s+/u);
+    const trimmed = row.trim();
+    const markdown = trimmed.startsWith("|") && trimmed.endsWith("|");
+    const cells = markdown ? trimmed.slice(1, -1).split("|").map(cell => cell.trim())
+      : trimmed.replace(/(\d) +%/gu, "$1%").split(/\s*[,=:]\s*|\s+/u);
+    if (markdown && cells.every(cell => /^:?-{2,}:?$/u.test(cell))) continue;
     const [a, b] = cells;
-    const code = letter(a) || (b ? letter(b) : "");
-    const min = cells.length === 2 ? parseNumber(letter(a) ? b : a).value : null;
-    if (!code || !min || min.num < 0n || min.num > 100n * min.den) {
-      throw new Error("Cutoff line " + (i + 1) + " must have one letter and a minimum from 0 to 100.");
+    const missing = /^(?:NA|#?N\/A)$/iu;
+    const fallback = cells.length === 2 && ((letter(a) === "F" && missing.test(b)) || (letter(b) === "F" && missing.test(a)));
+    const code = fallback ? "F" : letter(a) || (b ? letter(b) : "");
+    const min = cells.length === 2 && !fallback ? parseNumber(letter(a) ? b : a).value : null;
+    if (!fallback && (!code || !min || min.num < 0n || min.num > 100n * min.den)) {
+      throw new Error("Cutoff line " + (i + 1) + " needs a letter and a minimum from 0 to 100. For F, you can enter NA.");
     }
-    if (usedLetters.has(code) || cuts.some(cut => cmp(cut.min, min) === 0n)) {
-      throw new Error("Cutoff line " + (i + 1) + " repeats a letter or a minimum.");
-    }
+    if (usedLetters.has(code)) throw new Error("Cutoff line " + (i + 1) + " repeats the letter " + code + ".");
     usedLetters.add(code);
-    cuts.push({code, min});
+    if (fallback) failBelow = true;
+    else cuts.push({code, min});
   }
-  cuts.sort((a, b) => cmp(a.min, b.min) > 0n ? -1 : 1);
+  if (failBelow && !cuts.length) throw new Error("Enter at least one numeric cutoff above F.");
+  cuts.sort((a, b) => Math.sign(Number(cmp(b.min, a.min))) || gradePriority(a.code) - gradePriority(b.code));
   const scale = $("scale").value;
   let max = null;
   if (scale === "points") {
@@ -429,9 +458,9 @@ function getRules() {
     if (!max.value || max.isPercent || max.value.num <= 0n) throw new Error("Enter a positive maximum for points earned.");
     max = max.value;
   }
-  return {cuts, scale, max};
+  return {cuts, scale, max, failBelow};
 }
-function expectedGrade(raw, {cuts, scale, max}) {
+function expectedGrade(raw, {cuts, scale, max, failBelow}) {
   if (!raw) return {note: "Instructor grade is blank."};
   const {value, isPercent} = parseNumber(raw);
   if (!value) {
@@ -446,18 +475,29 @@ function expectedGrade(raw, {cuts, scale, max}) {
   if (!isPercent && scale === "fraction") score = {num: value.num * 100n, den: value.den};
   if (!isPercent && scale === "points") score = {num: value.num * 100n * max.den, den: value.den * max.num};
   const cut = cuts.find(candidate => cmp(score, candidate.min) >= 0n);
-  return cut ? {code: cut.code} : {note: "Score is below the lowest cutoff."};
+  if (cut) return {code: cut.code};
+  return failBelow ? {code: "F"} : {note: "Score is below the lowest cutoff."};
 }
-function counts(rows) {
-  const map = new Map();
-  for (const row of rows) if (row.canonical) map.set(row.canonical, (map.get(row.canonical) || 0) + 1);
-  return map;
-}
-function exactPairs(board, instructor) {
-  const boardCounts = counts(board), instructorCounts = counts(instructor);
-  const instructorNames = new Map(instructor.map(row => [row.canonical, row.id]));
-  return new Map(board.filter(row => boardCounts.get(row.canonical) === 1 && instructorCounts.get(row.canonical) === 1)
-    .map(row => [row.id, instructorNames.get(row.canonical)]));
+function matchNames(board, instructor) {
+  const instructorNames = new Map();
+  for (const student of instructor) {
+    for (const key of student.keys) {
+      if (!instructorNames.has(key)) instructorNames.set(key, []);
+      instructorNames.get(key).push(student.id);
+    }
+  }
+  const matchesForBoard = new Map();
+  const matchesForInstructor = new Map();
+  for (const student of board) {
+    const matches = instructorNames.get(student.keys[0]) || [];
+    matchesForBoard.set(student.id, matches);
+    for (const id of matches) matchesForInstructor.set(id, (matchesForInstructor.get(id) || 0) + 1);
+  }
+  const exact = new Map();
+  for (const [id, matches] of matchesForBoard) {
+    if (matches.length === 1 && matchesForInstructor.get(matches[0]) === 1) exact.set(id, matches[0]);
+  }
+  return {exact, matchesForBoard, matchesForInstructor};
 }
 
 const sources = [createSource("bb", "Blackboard"), createSource("instructor", "Instructor gradebook")];
@@ -469,20 +509,19 @@ function displayName(row) {
   return (row.name || "(blank name)") + " · row " + row.id;
 }
 function resultRows() {
-  const {board, instructor, exact, manual, rules} = state;
+  const {board, instructor, exact, manual, rules, matchesForBoard, matchesForInstructor} = state;
   const pairs = new Map([...exact, ...manual]);
   const byId = new Map(instructor.map(row => [row.id, row]));
   const used = new Set(pairs.values());
   const available = instructor.filter(row => !used.has(row.id));
-  const availableNamed = available.filter(row => row.canonical);
-  const boardCounts = counts(board), instructorCounts = counts(instructor);
+  const availableNamed = available.filter(row => row.keys.length);
   const records = board.map(bb => {
     const ins = byId.get(pairs.get(bb.id));
     if (!ins) {
-      const candidates = bb.canonical ? availableNamed.map(row => ({row, score: similarity(bb, row)}))
+      const matchingIds = matchesForBoard.get(bb.id);
+      const candidates = bb.keys.length ? availableNamed.map(row => ({row, score: matchingIds.includes(row.id) ? 2 : similarity(bb, row)}))
         .filter(candidate => candidate.score >= .67).sort((a, b) => b.score - a.score).slice(0, 3).map(candidate => candidate.row) : [];
-      const duplicate = bb.canonical && (boardCounts.get(bb.canonical) > 1 || instructorCounts.get(bb.canonical) > 1);
-      const status = !bb.canonical ? "Incomplete name" : duplicate ? "Duplicate name" : candidates.length ? "Possible match" : "Blackboard only";
+      const status = !bb.keys.length ? "Incomplete name" : matchingIds.length ? "Ambiguous name" : candidates.length ? "Possible match" : "Blackboard only";
       return {type: "review", status, bb, candidates, availableNamed};
     }
     const expected = expectedGrade(ins.grade, rules);
@@ -497,7 +536,7 @@ function resultRows() {
     return {type: same ? "match" : "difference", status: same ? "Grade agrees" : "Grade differs", bb, ins, expected: expected.code, linked};
   });
   return [...records, ...available.map(ins => ({
-    type: "review", status: ins.canonical ? "Instructor only" : "Incomplete name", ins
+    type: "review", status: !ins.keys.length ? "Incomplete name" : matchesForInstructor.has(ins.id) ? "Ambiguous name" : "Instructor only", ins
   }))];
 }
 function paint() {
@@ -603,7 +642,7 @@ $("check").addEventListener("click", () => {
       catch (error) { throw new Error(source.title + " · " + error.message); }
     });
     const rules = getRules();
-    state = {board, instructor, exact: exactPairs(board, instructor), manual: new Map(), rules};
+    state = {board, instructor, ...matchNames(board, instructor), manual: new Map(), rules};
     filter = "issues";
     paint();
     $("results-title").focus();
@@ -624,7 +663,7 @@ function reset(board = "", instructor = "", cuts = "") {
 $("clear").addEventListener("click", () => reset());
 $("demo").addEventListener("click", () => reset(
   "Last Name\tFirst Name\tPROG Grade\nMartin\tAvery\tA-\nChen\tSasha\tB\nOkafor\tJonathan\tB+\nRuiz\tMorgan\tC\nPrice\tRiley\tA",
-  "Name\tProg %\nSasha Chen\t91.0%\nMartin, Avery\t90.00%\nJon Okafor\t87%\nMorgan Ruiz\t74%\nCasey Reed\t85%",
+  "Name\tProg %\nChen,Sasha Marie\t91.0%\nMartin,Avery J.\t90.00%\nJon Okafor\t87%\nMorgan Ruiz IV\t74%\nCasey Reed\t85%",
   "A\t93\nA-\t90\nB+\t87\nB\t83\nB-\t80\nC+\t77\nC\t73\nC-\t70\nD\t60\nF\t0"
 ));
 </script>
