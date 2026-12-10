@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gWC3b5065K38E8K9A32WH5lS2y1hG+7zGcMXiwaDWsA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Grade QC</title>
+<style>
+:root{color-scheme:light;--ink:#142538;--muted:#4c6076;--line:#d9e2ea;--wash:#eef3f7;--paper:#fff;--blue:#234bc4;--blue-dark:#193aa3;--soft-blue:#eaf0ff;--red:#952d30;--amber:#7b4a00;--green:#176348;--radius:15px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wash);color:var(--ink);font-size:16px}
+header{background:#12243b;color:white;border-bottom:4px solid #7aa3f9}
+.wrap{max-width:1184px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-block:35px 32px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.2rem,5vw,3rem);line-height:1.05;letter-spacing:-.055em}
+header p{color:#cfdbed;margin-top:10px}
+.local{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #55708b;border-radius:7px;font-size:.875rem;color:#e2ebf5}
+.local::before{content:"";width:8px;height:8px;background:#80d9b3;border-radius:50%}
+main{padding-block:25px 42px}
+.toolbar,.actions,.section-head,.card-head,.result-head,.rule-settings,.results-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toolbar{margin-bottom:15px}
+.toolbar p{font-size:.9375rem;color:var(--muted)}
+.actions{justify-content:flex-start}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input{border:1px solid #bdccda;border-radius:7px;background:white;min-height:38px;padding:6px 10px}
+button{cursor:pointer;font-weight:650;font-size:.875rem}
+button:hover{background:var(--soft-blue);border-color:#90a7e8}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff;padding-inline:20px;min-height:43px;font-size:.95rem}
+.primary:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #7697f0;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 2px 6px #12243b09;min-width:0}
+h2{font-size:1.19rem;letter-spacing:-.025em}
+h3{font-size:1rem}
+.hint,.meta,.small,.muted{color:var(--muted)}
+.hint,.small{font-size:.875rem;line-height:1.45}
+.hint{margin:6px 0 14px}
+.meta{font-size:.875rem;line-height:1.5}
+label,.label{display:block;font-size:.875rem;font-weight:650}
+select,input[type=text]{width:100%}
+select{appearance:none;background:linear-gradient(45deg,transparent 50%,#4c6076 50%) calc(100% - 14px) 50%/5px 5px no-repeat,linear-gradient(135deg,#4c6076 50%,transparent 50%) calc(100% - 9px) 50%/5px 5px no-repeat,#fff;padding-right:24px;font-size:.875rem}
+.card-head select{width:auto}
+textarea{display:block;width:100%;resize:vertical;min-height:124px;padding:10px 11px;margin-top:5px;border:1px solid #bac9d7;border-radius:8px;background:#fbfdff;font-family:ui-monospace,Consolas,monospace;font-size:.875rem;line-height:1.52;white-space:pre}
+textarea::placeholder{color:#63798d;opacity:1}
+.columns{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:8px}
+.columns label{min-width:0}
+.columns textarea{min-height:123px}
+.mapping{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.mapping select,.format select,.rule-settings select,.rule-settings input{margin-top:4px}
+.meta-line{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:8px;min-height:29px}
+.format{margin:12px 0;max-width:350px}
+.rules,.results{margin-top:16px}
+.rules-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+.rules textarea{min-height:100px}
+.rule-settings{display:grid;justify-content:stretch;align-content:start;grid-template-columns:1fr;gap:12px}
+.run{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:17px;min-height:43px}
+.error{color:var(--red);white-space:pre-line;font-size:.875rem;font-weight:600}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.summary button{text-align:left;padding:9px 12px;min-height:63px}
+.summary button[aria-pressed=true]{background:var(--soft-blue);border-color:#819def}
+.count{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.875rem;text-align:left}
+th,td{padding:10px 11px;vertical-align:top}
+th{background:#f0f4f9;color:#354d66;font-weight:650;white-space:nowrap}
+td{border-top:1px solid var(--line);overflow-wrap:anywhere}
+td select{margin-top:5px;min-width:170px}
+.status{font-weight:700}
+.match{color:var(--green)}
+.difference{color:var(--red)}
+.review{color:var(--amber)}
+.details{margin-top:3px;font-size:.8125rem;color:var(--muted)}
+.empty{margin-top:12px}
+@media(max-width:760px){.grid,.rules-body{grid-template-columns:1fr}.card{padding:15px}.top{padding-block:24px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.card-head{align-items:flex-start}.columns{gap:6px}}
+@media(max-width:360px){.columns{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div><h1>Grade QC</h1><p>Compare Blackboard letter grades against the instructor gradebook.</p></div>
+  <span class="local">Pasted data stays in this browser</span>
+</div></header>
+<main class="wrap">
+  <div class="toolbar">
+    <p>Paste matching course rosters and enter the cutoffs for the grade you’re checking.</p>
+    <div class="actions"><button type="button" id="demo">Load fictional example</button><button type="button" id="clear">Clear all</button></div>
+  </div>
+  <div class="grid" id="sources"></div>
+  <section class="card rules" aria-labelledby="rules-title">
+    <div class="section-head"><h2 id="rules-title">Letter grade cutoffs</h2></div>
+    <p class="hint" id="cut-hint">Enter one letter and its inclusive minimum percentage per line, such as A 93. You can also paste two Excel columns in either order. Required for numeric instructor grades.</p>
+    <div class="rules-body">
+      <div><label for="cuts">Letter and minimum %</label><textarea id="cuts" autocomplete="off" rows="4" spellcheck="false" aria-describedby="cut-hint" placeholder="A    93&#10;A-   90&#10;…&#10;F    0"></textarea></div>
+      <div class="rule-settings">
+        <label for="scale">Instructor numeric grades without a % sign<select id="scale">
+          <option value="percent">Percentage, e.g. 92.5</option>
+          <option value="fraction">Excel fraction, e.g. 0.925</option>
+          <option value="points">Points earned</option>
+        </select></label>
+        <label for="maximum" id="max-field" hidden>Maximum possible points<input type="text" inputmode="decimal" id="maximum" autocomplete="off" placeholder="268.36"></label>
+        <p class="small">A pasted percent sign sets the scale for that value. Cutoffs use the pasted precision.</p>
+      </div>
+    </div>
+  </section>
+  <div class="run"><button type="button" class="primary" id="check">Compare grades</button><p class="error" role="alert" id="error"></p></div>
+  <section class="card results" id="results" aria-labelledby="results-title" hidden>
+    <div class="result-head"><h2 id="results-title" tabindex="-1">Comparison results</h2><p id="totals" class="meta" role="status"></p></div>
+    <div class="summary" id="summary" aria-label="Filter results"></div>
+    <div class="table-scroll" id="table-wrap"><table>
+      <thead><tr><th scope="col">Status</th><th scope="col">Blackboard student</th><th scope="col">Instructor student</th><th scope="col">BB grade</th><th scope="col">Instructor grade</th><th scope="col">Expected</th></tr></thead>
+      <tbody id="body"></tbody>
+    </table></div>
+    <p class="empty meta" id="empty" hidden></p>
+  </section>
+  <noscript><p class="error">This checker needs JavaScript enabled in your browser.</p></noscript>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function option(value, label) {
+  const entry = element("option", label);
+  entry.value = value;
+  return entry;
+}
+function selectField(title, entries) {
+  const label = element("label", title);
+  const select = element("select");
+  for (const [value, text] of entries) select.add(option(value, text));
+  label.append(select);
+  return {label, select};
+}
+
+// Excel clipboard text is tab-separated, with quoting for cell-internal line breaks and tabs.
+function parseTable(input) {
+  const source = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/\n$/, "");
+  if (!source) return [];
+  const lines = [];
+  let row = [], cell = "", quoted = false, started = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '"' && quoted) {
+      if (source[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"' && !started) {
+      quoted = true;
+      started = true;
+    } else if (!quoted && (ch === "\t" || ch === "\n")) {
+      row.push(cell.trim());
+      cell = "";
+      started = false;
+      if (ch === "\n") { lines.push(row); row = []; }
+    } else {
+      cell += ch;
+      started = true;
+    }
+  }
+  if (quoted) throw new Error("A quoted cell is incomplete. Copy the range from Excel again.");
+  row.push(cell.trim());
+  lines.push(row);
+  return lines;
+}
+
+const headings = {
+  first: /^(?:first(?:[ _-]?name)?|given(?:[ _-]?name)?|forename|fname)$/i,
+  last: /^(?:last(?:[ _-]?name)?|surname|family[ _-]?name|lname)$/i,
+  full: /^(?:name|full[ _-]?name|student(?:[ _-]?name)?)$/i,
+  grade: /\b(?:grade|score|percentage|percent|prog|points)\b|%/i
+};
+const preferredGrade = {
+  bb: /\bprog(?:ress)?\s+grade\b/i,
+  instructor: /\bprog(?:ress)?\s*%/i
+};
+
+function createSource(key, title) {
+  const bb = key === "bb";
+  const card = element("section", undefined, "card");
+  const head = element("div", undefined, "card-head");
+  const heading = element("h2", title);
+  heading.id = key + "-heading";
+  card.setAttribute("aria-labelledby", heading.id);
+  const mode = selectField("Paste method", [["range", "Excel range"], ["separate", "Separate columns"]]).select;
+  mode.setAttribute("aria-label", title + " paste method");
+  head.append(heading, mode);
+  const format = selectField("Name format", [
+    ["full", "One column · First Last or Last, First"],
+    ["reverse", "One column · Last First (single-word last name)"],
+    ["split", "Two columns · first and last"]
+  ]);
+  format.label.className = "format";
+  format.select.value = bb ? "split" : "full";
+  format.label.hidden = bb;
+  const hint = element("p", bb ?
+    "Use Last Name, First Name and the letter grade you want to verify." :
+    "Use the name column(s) and the corresponding score or letter grade.", "hint");
+  const range = element("div");
+  const rangeLabel = element("label", "Paste Excel range");
+  const area = element("textarea");
+  area.id = key + "-range";
+  area.setAttribute("aria-label", title + " Excel range");
+  area.spellcheck = false;
+  area.autocomplete = "off";
+  rangeLabel.htmlFor = area.id;
+  const meta = element("div", undefined, "meta-line");
+  const headerLabel = element("label");
+  const header = element("input");
+  header.type = "checkbox";
+  header.style.minHeight = "0";
+  headerLabel.append(header, " First row is headers");
+  const info = element("span", "", "meta");
+  meta.append(headerLabel, info);
+  const fields = element("div", undefined, "mapping");
+  const separate = element("div", undefined, "columns");
+  const separateHint = element("p", "Copy each column for the same rows, without headers. Keep the original row order and any blank cells.", "hint");
+  const map = {
+    full: selectField("Full name", []),
+    last: selectField("Last name", []),
+    first: selectField("First name", []),
+    grade: selectField(bb ? "Letter grade" : "Score / letter", [])
+  };
+  const boxes = {};
+  for (const [field, item] of Object.entries(map)) {
+    item.select.setAttribute("aria-label", title + " " + item.label.textContent);
+    fields.append(item.label);
+    const box = element("textarea");
+    box.spellcheck = false;
+    box.autocomplete = "off";
+    box.id = key + "-" + field;
+    box.setAttribute("aria-label", title + " " + item.label.textContent + " paste column");
+    const label = element("label", item.label.firstChild.textContent);
+    label.append(box);
+    separate.append(label);
+    boxes[field] = {label, box};
+  }
+  range.append(rangeLabel, area, meta, fields);
+  card.append(head, hint, format.label, range, separateHint, separate);
+  $("sources").append(card);
+
+  const active = () => format.select.value === "split" ? ["last", "first", "grade"] : ["full", "grade"];
+  let rows = [], width = 0, parseError = "";
+  function loadRange(inferHeaders) {
+    parseError = "";
+    try { rows = parseTable(area.value); }
+    catch (error) { rows = []; parseError = error.message; }
+    width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    if (inferHeaders) {
+      const first = rows[0] || [];
+      header.checked = first.some(value => headings.first.test(value) || headings.last.test(value) || headings.full.test(value)) &&
+        first.some(value => headings.grade.test(value));
+      if (!bb && header.checked && first.some(value => headings.first.test(value)) && first.some(value => headings.last.test(value)) &&
+        !first.some(value => headings.full.test(value))) format.select.value = "split";
+    }
+    render(true);
+  }
+  function render(remap = false) {
+    const split = format.select.value === "split";
+    const separateMode = mode.value === "separate";
+    range.hidden = separateMode;
+    separate.hidden = separateHint.hidden = !separateMode;
+    separate.style.setProperty("--count", split ? 3 : 2);
+    area.placeholder = bb ? "Last Name\tFirst Name\tPROG Grade\nMartin\tAvery\tA-" :
+      split ? "Last Name\tFirst Name\tProg %\nMartin\tAvery\t91.5%" : "Name\tProg %\nAvery Martin\t91.5%";
+    fields.hidden = !width;
+    meta.hidden = !area.value;
+    info.textContent = parseError || (width ? width + " columns · " + (rows.length - Number(header.checked)) + " pasted data rows" : "");
+    const columns = header.checked ? rows[0] || [] : [];
+    const visible = active();
+    for (const [field, item] of Object.entries(map)) {
+      item.label.hidden = boxes[field].label.hidden = !visible.includes(field);
+      if (!remap) continue;
+      item.select.replaceChildren(option("", "Choose column"));
+      for (let i = 0; i < width; i++) {
+        item.select.add(option(i, (i + 1) + (columns[i] ? " · " + columns[i] : "")));
+      }
+      const specific = field === "grade" ? columns.findIndex(value => preferredGrade[key].test(value)) : -1;
+      const labelMatches = columns.flatMap((value, i) => headings[field].test(value) ? [i] : []);
+      const labelMatch = labelMatches.length === 1 ? labelMatches[0] : -1;
+      const positional = width === visible.length && (!header.checked || field === "grade") ? visible.indexOf(field) : -1;
+      // Across wider ranges, unrecognized mappings require an explicit choice.
+      const index = specific >= 0 ? specific : labelMatch >= 0 ? labelMatch : positional;
+      item.select.value = index >= 0 ? String(index) : "";
+    }
+  }
+  function read() {
+    const visible = active();
+    let lines;
+    if (mode.value === "separate") {
+      const values = visible.map(field => parseTable(boxes[field].box.value));
+      if (values.some(column => column.some(row => row.length !== 1))) throw new Error("Paste just one Excel column per box.");
+      const rowCount = Math.max(...values.map(column => column.length));
+      if (!rowCount) throw new Error("Paste the columns to check.");
+      if (values.some((column, i) => column.length !== rowCount &&
+        !(visible[i] === "grade" && column.length === 0))) {
+        throw new Error("The pasted columns have different line counts. Copy the same rows in each or paste one Excel range.");
+      }
+      lines = Array.from({length: rowCount}, (_, i) => values.map(column => column[i]?.[0] || ""));
+    } else {
+      if (parseError) throw new Error(parseError);
+      if (!rows.length) throw new Error("Paste the rows to check.");
+      const index = visible.map(field => map[field].select.value);
+      if (index.includes("") || new Set(index).size !== visible.length) throw new Error("Choose a different column for each field.");
+      const offset = Number(header.checked);
+      const records = rows.slice(offset);
+      if (width > 1 && records.some(row => row.length === 1 && row[0])) {
+        throw new Error("At least one pasted row has only one cell. Check the copied range.");
+      }
+      lines = rows.map((row, i) => i < offset ? [] : index.map(col => row[Number(col)] || ""));
+    }
+    const records = lines.flatMap((cells, i) => {
+      if (!cells.some(Boolean)) return [];
+      const [a, b, c] = cells;
+      const split = format.select.value === "split";
+      const name = split ? [b, a].filter(Boolean).join(" ") : a;
+      const canonical = split ? (a && b ? normalize(name) : "") : normalize(fullName(a, format.select.value));
+      return [{id: i + 1, name, canonical, grade: split ? c : b}];
+    });
+    if (!records.length) throw new Error("No student rows were found.");
+    return records;
+  }
+  area.addEventListener("input", () => loadRange(true));
+  format.select.addEventListener("change", () => render(true));
+  header.addEventListener("change", () => render(true));
+  mode.addEventListener("change", () => render());
+  render();
+  return {title, read, put(text) {
+    area.value = text;
+    mode.value = "range";
+    format.select.value = bb ? "split" : "full";
+    for (const {box} of Object.values(boxes)) box.value = "";
+    loadRange(true);
+  }};
+}
+
+function fullName(name, format) {
+  const comma = name.indexOf(",");
+  if (comma >= 0) {
+    const last = name.slice(0, comma).trim();
+    const first = name.slice(comma + 1).trim();
+    // Multiple commas can represent suffixes or other metadata. Keep them for review.
+    return first && last && !first.includes(",") ? first + " " + last : name;
+  }
+  if (format === "reverse") {
+    const parts = name.trim().split(/\s+/u);
+    return [...parts.slice(1), ...parts.slice(0, 1)].join(" ");
+  }
+  return name;
+}
+
+function normalize(name) {
+  return name.normalize("NFC").toLowerCase()
+    .replace(/[‘’ʼ]/gu, "'").replace(/[‐‑]/gu, "-").replace(/\s+/gu, " ").trim();
+}
+function fuzzyKey(name) {
+  return name.normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function editDistance(a, b) {
+  let previous = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current.push(Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + Number(a[i - 1] !== b[j - 1])));
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+function similarity(a, b) {
+  if (!a.fuzzy || !b.fuzzy) return 0;
+  const score = 1 - editDistance(a.fuzzy, b.fuzzy) / Math.max(a.fuzzy.length, b.fuzzy.length);
+  const left = a.fuzzy.split(" "), right = b.fuzzy.split(" ");
+  if (left.length > 1 && right.length > 1 && left.at(-1) === right.at(-1)) return Math.max(score, .73);
+  if (left.length === right.length && [...left].sort().join(" ") === [...right].sort().join(" ")) return 1;
+  return score;
+}
+
+function letter(text) {
+  const upper = text.toUpperCase().replace(/[−–]/gu, "-").replace(/\s+(?=[+-]$)/u, "");
+  return /^[A-Z]{1,4}[+-]?$/u.test(upper) ? upper : "";
+}
+function decimal(text) {
+  const s = text.trim();
+  if (s.length > 100 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(s)) return null;
+  const [int, fraction = ""] = s.replace(/^[+-]/u, "").split(".");
+  return {num: BigInt((int || "0") + fraction) * (s.startsWith("-") ? -1n : 1n), den: 10n ** BigInt(fraction.length)};
+}
+function parseNumber(text) {
+  const raw = text.trim();
+  const isPercent = raw.endsWith("%");
+  const val = isPercent ? raw.slice(0, -1).trim() : raw;
+  const ungrouped = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/u.test(val) ? val.replace(/,/gu, "") : val;
+  return {value: decimal(ungrouped), isPercent};
+}
+const cmp = (a, b) => a.num * b.den - b.num * a.den;
+function getRules() {
+  const cuts = [];
+  const usedLetters = new Set();
+  const lines = $("cuts").value.trim().split(/\r?\n/u);
+  for (const [i, row] of lines.entries()) {
+    if (!row.trim()) continue;
+    if (i === 0 && /\b(?:letter|grade)\b/iu.test(row) &&
+      /\b(?:min(?:imum)?|cutoff|percent(?:age)?)\b|%/iu.test(row)) continue;
+    const cells = row.trim().replace(/(\d) +%/gu, "$1%").split(/\s*[,=:]\s*|\s+/u);
+    const [a, b] = cells;
+    const code = letter(a) || (b ? letter(b) : "");
+    const min = cells.length === 2 ? parseNumber(letter(a) ? b : a).value : null;
+    if (!code || !min || min.num < 0n || min.num > 100n * min.den) {
+      throw new Error("Cutoff line " + (i + 1) + " must have one letter and a minimum from 0 to 100.");
+    }
+    if (usedLetters.has(code) || cuts.some(cut => cmp(cut.min, min) === 0n)) {
+      throw new Error("Cutoff line " + (i + 1) + " repeats a letter or a minimum.");
+    }
+    usedLetters.add(code);
+    cuts.push({code, min});
+  }
+  cuts.sort((a, b) => cmp(a.min, b.min) > 0n ? -1 : 1);
+  const scale = $("scale").value;
+  let max = null;
+  if (scale === "points") {
+    max = parseNumber($("maximum").value);
+    if (!max.value || max.isPercent || max.value.num <= 0n) throw new Error("Enter a positive maximum for points earned.");
+    max = max.value;
+  }
+  return {cuts, scale, max};
+}
+function expectedGrade(raw, {cuts, scale, max}) {
+  if (!raw) return {note: "Instructor grade is blank."};
+  const {value, isPercent} = parseNumber(raw);
+  if (!value) {
+    const code = letter(raw);
+    // Common spreadsheet placeholders carry no grade.
+    return code && !/^(?:NA|NAN|NULL|NONE)$/u.test(code) ?
+      {code} : {note: "Instructor grade is not a usable score or letter."};
+  }
+  if (value.num < 0n) return {note: "Instructor score is negative."};
+  if (!cuts.length) return {note: "Enter letter cutoffs to check numeric grades."};
+  let score = value;
+  if (!isPercent && scale === "fraction") score = {num: value.num * 100n, den: value.den};
+  if (!isPercent && scale === "points") score = {num: value.num * 100n * max.den, den: value.den * max.num};
+  const cut = cuts.find(candidate => cmp(score, candidate.min) >= 0n);
+  return cut ? {code: cut.code} : {note: "Score is below the lowest cutoff."};
+}
+function counts(rows) {
+  const map = new Map();
+  for (const row of rows) if (row.canonical) map.set(row.canonical, (map.get(row.canonical) || 0) + 1);
+  return map;
+}
+function exactPairs(board, instructor) {
+  const boardCounts = counts(board), instructorCounts = counts(instructor);
+  const instructorNames = new Map(instructor.map(row => [row.canonical, row.id]));
+  return new Map(board.filter(row => boardCounts.get(row.canonical) === 1 && instructorCounts.get(row.canonical) === 1)
+    .map(row => [row.id, instructorNames.get(row.canonical)]));
+}
+
+const sources = [createSource("bb", "Blackboard"), createSource("instructor", "Instructor gradebook")];
+const results = $("results");
+let state = null;
+let filter = "issues";
+
+function displayName(row) {
+  return (row.name || "(blank name)") + " · row " + row.id;
+}
+function resultRows() {
+  const {board, instructor, exact, manual, rules} = state;
+  const pairs = new Map([...exact, ...manual]);
+  const byId = new Map(instructor.map(row => [row.id, row]));
+  const used = new Set(pairs.values());
+  const available = instructor.filter(row => !used.has(row.id));
+  const availableNamed = available.filter(row => row.canonical);
+  const boardCounts = counts(board), instructorCounts = counts(instructor);
+  const records = board.map(bb => {
+    const ins = byId.get(pairs.get(bb.id));
+    if (!ins) {
+      const candidates = bb.canonical ? availableNamed.map(row => ({row, score: similarity(bb, row)}))
+        .filter(candidate => candidate.score >= .67).sort((a, b) => b.score - a.score).slice(0, 3).map(candidate => candidate.row) : [];
+      const duplicate = bb.canonical && (boardCounts.get(bb.canonical) > 1 || instructorCounts.get(bb.canonical) > 1);
+      const status = !bb.canonical ? "Incomplete name" : duplicate ? "Duplicate name" : candidates.length ? "Possible match" : "Blackboard only";
+      return {type: "review", status, bb, candidates, availableNamed};
+    }
+    const expected = expectedGrade(ins.grade, rules);
+    const actual = letter(bb.grade);
+    const linked = manual.has(bb.id);
+    if (!expected.code) return {type: "review", status: "Check instructor grade", bb, ins, note: expected.note, linked};
+    if (!actual || /^(?:NA|NAN|NULL|NONE)$/u.test(actual)) return {
+      type: "review", status: "Check Blackboard grade", bb, ins, expected: expected.code, linked,
+      note: bb.grade ? "Blackboard grade is not a usable letter." : "Blackboard grade is blank."
+    };
+    const same = expected.code === actual;
+    return {type: same ? "match" : "difference", status: same ? "Grade agrees" : "Grade differs", bb, ins, expected: expected.code, linked};
+  });
+  return [...records, ...available.map(ins => ({
+    type: "review", status: ins.canonical ? "Instructor only" : "Incomplete name", ins
+  }))];
+}
+function paint() {
+  const rows = resultRows();
+  const totals = {difference: 0, review: 0, match: 0};
+  for (const row of rows) totals[row.type]++;
+  $("totals").textContent = state.board.length + " Blackboard rows · " + state.instructor.length + " instructor rows";
+  const choices = [["issues", "All issues", totals.difference + totals.review], ["difference", "Grade differences", totals.difference],
+    ["review", "Needs review", totals.review], ["match", "Grades agree", totals.match]];
+  $("summary").replaceChildren();
+  for (const [value, title, count] of choices) {
+    const button = element("button", title);
+    button.type = "button";
+    button.dataset.filter = value;
+    button.append(element("span", count, "count"));
+    button.setAttribute("aria-pressed", filter === value);
+    button.addEventListener("click", () => {
+      filter = value;
+      paint();
+      $("summary").querySelector('[data-filter="' + value + '"]').focus();
+    });
+    $("summary").append(button);
+  }
+  const visible = filter === "issues" ? rows.filter(row => row.type !== "match").sort((a, b) => Number(a.type === "review") - Number(b.type === "review")) :
+    rows.filter(row => row.type === filter);
+  $("body").replaceChildren();
+  $("table-wrap").hidden = !visible.length;
+  $("empty").hidden = Boolean(visible.length);
+  $("empty").textContent = filter === "issues" ? "Every row matched and every grade agrees." : "No rows in this view.";
+  for (const row of visible) {
+    const tr = element("tr");
+    const status = element("td");
+    status.append(element("span", row.status, "status " + row.type));
+    if (row.note) status.append(element("p", row.note, "details"));
+    const board = element("td", row.bb ? displayName(row.bb) : "—");
+    const instructor = element("td", row.ins ? displayName(row.ins) : "—");
+    if (row.bb && !row.ins && row.availableNamed.length) {
+      const choice = element("select");
+      choice.setAttribute("aria-label", "Confirm instructor row for " + displayName(row.bb));
+      choice.add(option("", "Choose a match"));
+      const suggested = new Set(row.candidates.map(candidate => candidate.id));
+      for (const [label, options] of [["Suggested by name", row.candidates],
+        ["Other unpaired rows", row.availableNamed.filter(candidate => !suggested.has(candidate.id))]]) {
+        if (!options.length) continue;
+        const group = element("optgroup");
+        group.label = label;
+        for (const candidate of options) group.append(option(candidate.id, displayName(candidate)));
+        choice.append(group);
+      }
+      const confirm = element("button", "Confirm match");
+      confirm.type = "button";
+      confirm.disabled = true;
+      confirm.setAttribute("aria-label", "Confirm match for " + displayName(row.bb));
+      choice.addEventListener("change", () => { confirm.disabled = !choice.value; });
+      confirm.addEventListener("click", () => {
+        state.manual.set(row.bb.id, Number(choice.value));
+        paint();
+        $("results-title").focus();
+      });
+      const action = element("div", undefined, "details");
+      action.append(confirm);
+      instructor.replaceChildren(choice, action);
+    }
+    if (row.linked) {
+      const undo = element("button", "Undo match");
+      undo.type = "button";
+      undo.setAttribute("aria-label", "Undo match for " + displayName(row.bb));
+      undo.addEventListener("click", () => {
+        state.manual.delete(row.bb.id);
+        paint();
+        $("results-title").focus();
+      });
+      const detail = element("div", undefined, "details");
+      detail.append(undo);
+      instructor.append(detail);
+    }
+    tr.append(status, board, instructor, element("td", row.bb?.grade || "—"), element("td", row.ins?.grade || "—"), element("td", row.expected || "—"));
+    $("body").append(tr);
+  }
+  results.hidden = false;
+}
+function invalidate() {
+  if (state) $("error").textContent = "Inputs changed. Compare again to refresh the results.";
+  else $("error").textContent = "";
+  state = null;
+  results.hidden = true;
+  $("body").replaceChildren();
+  $("summary").replaceChildren();
+}
+document.querySelector("main").addEventListener("input", event => {
+  if (!event.target.closest("#results")) invalidate();
+});
+document.querySelector("main").addEventListener("change", event => {
+  if (!event.target.closest("#results")) invalidate();
+});
+$("scale").addEventListener("change", () => { $("max-field").hidden = $("scale").value !== "points"; });
+$("check").addEventListener("click", () => {
+  invalidate();
+  $("error").textContent = "";
+  try {
+    const [board, instructor] = sources.map(source => {
+      try { return source.read().map(row => ({...row, fuzzy: fuzzyKey(row.canonical).slice(0, 160)})); }
+      catch (error) { throw new Error(source.title + " · " + error.message); }
+    });
+    const rules = getRules();
+    state = {board, instructor, exact: exactPairs(board, instructor), manual: new Map(), rules};
+    filter = "issues";
+    paint();
+    $("results-title").focus();
+  } catch (error) {
+    $("error").textContent = error.message;
+  }
+});
+function reset(board = "", instructor = "", cuts = "") {
+  invalidate();
+  $("error").textContent = "";
+  sources[0].put(board);
+  sources[1].put(instructor);
+  $("cuts").value = cuts;
+  $("scale").value = "percent";
+  $("maximum").value = "";
+  $("max-field").hidden = true;
+}
+$("clear").addEventListener("click", () => reset());
+$("demo").addEventListener("click", () => reset(
+  "Last Name\tFirst Name\tPROG Grade\nMartin\tAvery\tA-\nChen\tSasha\tB\nOkafor\tJonathan\tB+\nRuiz\tMorgan\tC\nPrice\tRiley\tA",
+  "Name\tProg %\nSasha Chen\t91.0%\nMartin, Avery\t90.00%\nJon Okafor\t87%\nMorgan Ruiz\t74%\nCasey Reed\t85%",
+  "A\t93\nA-\t90\nB+\t87\nB\t83\nB-\t80\nC+\t77\nC\t73\nC-\t70\nD\t60\nF\t0"
+));
+</script>
+</body>
+</html>
