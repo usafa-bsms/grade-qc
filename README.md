@@ -1,0 +1,17 @@
+# Grade QC
+
+Grade QC compares Blackboard letter grades with the instructor gradebook. It is a static web app. All parsing, matching, and grade calculations run in browser memory. The page has no external dependencies, network requests from its code, analytics, or persistent data storage. Only the app files belong in this repository.
+
+## Run a comparison
+
+1. Open `index.html` in a browser, or open the published GitHub Pages URL.
+2. On the Blackboard side, paste an Excel range containing **Last Name**, **First Name**, and the letter grade column. For a progress grade, choose **PROG Grade**. With nonadjacent columns, choose **Separate columns** and paste the same rows into each box without headers.
+3. On the instructor side, choose the name format and paste the name and grade columns. For progress grades, select **Name** and **Prog %**. Check the column mappings for both sources.
+4. Paste the course's cutoffs, one letter and inclusive minimum percentage per line. A value such as `90` or `90%` means 90 percent. If the instructor grades are already letters, the cutoffs can be blank. For numeric values without a percent sign, choose the scoring scale. The checker uses the precision you paste, so copy more decimal places if your course uses unrounded scores.
+5. Select **Compare grades**. The default view shows grade differences, missing rows, incomplete names and uncertain matches. Duplicate names require manual review. Confirm a suggested or other unpaired row to check its letter grade. Row numbers refer to lines in each paste, including the header if provided. **Clear all** removes inputs and results from this page.
+
+The **Load fictional example** button provides test inputs with illustrative cutoffs.
+
+## GitHub Pages
+
+In the repository, go to **Settings → Pages**, set **Source** to **Deploy from a branch**, then choose **main** and **/ (root)** and save. Availability for a private repository depends on the organization’s plan and settings. The application also runs directly from the downloaded HTML file without internet access.
