@@ -12,6 +12,10 @@ Grade QC compares Blackboard letter grades with the instructor gradebook. It is 
 
 The **Load fictional example** button provides test inputs with illustrative cutoffs.
 
+## Final comment cards
+
+Paste your section’s approved final letter grades in the Blackboard input. Check the grade column mapping, then select **Build comment-card worklist**. This works with either Blackboard paste method and requires only the Blackboard data. IC and C− or below are required, IU is optional, and incomplete or duplicate names and unrecognized or blank grades appear for review. Source row numbers refer to the pasted Blackboard data. The worklist covers grade-based cards. Submit cards in COMPASS. Changing the Blackboard input or choosing **Clear all** clears the worklist.
+
 ## GitHub Pages
 
 In the repository, go to **Settings → Pages**, set **Source** to **Deploy from a branch**, then choose **main** and **/ (root)** and save. Availability for a private repository depends on the organization’s plan and settings. The application also runs directly from the downloaded HTML file without internet access.

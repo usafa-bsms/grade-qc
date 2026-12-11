@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y6Guyp6apmR+DXHAzj3O6mfHs2HITiq1DqsJQQ7F8BA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JHG2JxKvNauiptA1ov1SyeuTxp4qCTiM3TdVmbOFqSI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Grade QC</title>
 <style>
 :root{color-scheme:light;--ink:#142538;--muted:#4c6076;--line:#d9e2ea;--wash:#eef3f7;--paper:#fff;--blue:#234bc4;--blue-dark:#193aa3;--soft-blue:#eaf0ff;--red:#952d30;--amber:#7b4a00;--green:#176348;--radius:15px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -114,6 +114,18 @@ td select{margin-top:5px;min-width:170px}
       <tbody id="body"></tbody>
     </table></div>
     <p class="empty meta" id="empty" hidden></p>
+  </section>
+  <section class="card results" id="cards" aria-labelledby="cards-title">
+    <div class="section-head"><h2 id="cards-title">Final comment cards</h2><button type="button" id="build-cards">Build comment-card worklist</button></div>
+    <p class="hint">Select the approved final letter grades in the Blackboard input above. IC and C− or below require a card. IU cards are optional. Write and submit cards in COMPASS.</p>
+    <p id="cards-error" class="error" role="alert"></p>
+    <div id="card-results" hidden>
+      <p class="meta" id="card-counts" tabindex="-1" role="status"></p>
+      <div class="table-scroll" id="card-table"><table>
+        <thead><tr><th scope="col">Action</th><th scope="col">Blackboard student</th><th scope="col">Final grade</th><th scope="col">Pasted row</th></tr></thead>
+        <tbody id="card-rows"></tbody>
+      </table></div>
+    </div>
   </section>
   <noscript><p class="error">This checker needs JavaScript enabled in your browser.</p></noscript>
 </main>
@@ -330,7 +342,10 @@ function createSource(key, title) {
   header.addEventListener("change", () => render(true));
   mode.addEventListener("change", () => render());
   render();
-  return {title, read, put(text) {
+  return {title, read, gradeHeader() {
+    if (mode.value !== "range" || !header.checked) return "";
+    return rows[0]?.[map.grade.select.value] || "";
+  }, put(text) {
     area.value = text;
     mode.value = "range";
     format.select.value = bb ? "split" : "full";
@@ -618,6 +633,53 @@ function paint() {
   }
   results.hidden = false;
 }
+function clearCards() {
+  $("card-results").hidden = true;
+  $("card-rows").replaceChildren();
+  $("card-counts").textContent = "";
+  $("cards-error").textContent = "";
+}
+function buildCards() {
+  clearCards();
+  try {
+    const board = sources[0].read();
+    if (/\bprog(?:ress)?\b/i.test(sources[0].gradeHeader())) {
+      throw new Error("A progress grade column is selected. Choose the approved final letter grade column in Blackboard.");
+    }
+    const nameCounts = new Map();
+    for (const row of board) nameCounts.set(row.canonical, (nameCounts.get(row.canonical) || 0) + 1);
+    const groups = {Required: [], Optional: [], Review: []};
+    let noCard = 0;
+    for (const row of board) {
+      const grade = letter(row.grade);
+      const rank = gradeOrder.indexOf(grade);
+      let action;
+      if (!row.keys.length) action = "Review incomplete name";
+      else if (nameCounts.get(row.canonical) > 1) action = "Review duplicate name";
+      else if (grade === "IC" || rank >= gradeOrder.indexOf("C-")) action = "Required";
+      else if (grade === "IU") action = "Optional";
+      else if (rank < 0) action = "Review final grade";
+      else { noCard++; continue; }
+      const group = groups[action] || groups.Review;
+      group.push({row, action});
+    }
+    for (const entries of Object.values(groups)) {
+      for (const {row, action} of entries) {
+        const tr = element("tr");
+        tr.append(element("td", action), element("td", row.name || "(blank name)"), element("td", row.grade || "(blank)"), element("td", row.id));
+        $("card-rows").append(tr);
+      }
+    }
+    $("card-counts").textContent = groups.Required.length + " required · " + groups.Optional.length +
+      " optional · " + groups.Review.length + " to review · " + noCard + " need no grade-based card";
+    $("card-table").hidden = noCard === board.length;
+    $("card-results").hidden = false;
+    $("card-counts").focus();
+  } catch (error) {
+    $("cards-error").textContent = error.message;
+  }
+}
+$("build-cards").addEventListener("click", buildCards);
 function invalidate() {
   if (state) $("error").textContent = "Inputs changed. Compare again to refresh the results.";
   else $("error").textContent = "";
@@ -627,9 +689,11 @@ function invalidate() {
   $("summary").replaceChildren();
 }
 document.querySelector("main").addEventListener("input", event => {
+  if (event.target.closest('[aria-labelledby="bb-heading"]')) clearCards();
   if (!event.target.closest("#results")) invalidate();
 });
 document.querySelector("main").addEventListener("change", event => {
+  if (event.target.closest('[aria-labelledby="bb-heading"]')) clearCards();
   if (!event.target.closest("#results")) invalidate();
 });
 $("scale").addEventListener("change", () => { $("max-field").hidden = $("scale").value !== "points"; });
@@ -651,6 +715,7 @@ $("check").addEventListener("click", () => {
   }
 });
 function reset(board = "", instructor = "", cuts = "") {
+  clearCards();
   invalidate();
   $("error").textContent = "";
   sources[0].put(board);
