@@ -12,9 +12,9 @@ Grade QC compares Blackboard letter grades with the instructor gradebook. It is 
 
 The **Load fictional example** button provides test inputs with illustrative cutoffs.
 
-## Final comment cards
+## PROG and final comment cards
 
-Paste your section’s approved final letter grades in the Blackboard input. Check the grade column mapping, then select **Build comment-card worklist**. This works with either Blackboard paste method and requires only the Blackboard data. IC and C− or below are required, IU is optional, and incomplete or duplicate names and unrecognized or blank grades appear for review. Source row numbers refer to the pasted Blackboard data. The worklist covers grade-based cards. Submit cards in COMPASS. Changing the Blackboard input or choosing **Clear all** clears the worklist.
+Paste your section’s PROG or final letter grades in the Blackboard input. The selected column can have any header. Check the grade column mapping, then select **Build comment-card worklist**. This works with either Blackboard paste method and requires only the Blackboard data. The list groups deficient grades (C− or below) and incompletes (I, IC, IU). Both groups need comments at PROG. At finals, IU cards are optional. Incomplete or duplicate names and unrecognized or blank grades appear for review. Source row numbers refer to the pasted Blackboard data. The worklist covers grade-based cards. Submit cards in COMPASS. Changing the Blackboard input or choosing **Clear all** clears the worklist.
 
 ## GitHub Pages
 
